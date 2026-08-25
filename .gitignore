@@ -1,0 +1,24 @@
+node_modules/
+dist/
+build/
+.next/
+out/
+
+# 환경변수 — 절대 커밋하지 않습니다 (8회차)
+.env
+.env.local
+.env.*.local
+!.env.example
+
+coverage/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+*.tsbuildinfo
+.turbo/

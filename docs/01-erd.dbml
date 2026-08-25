@@ -1,0 +1,48 @@
+// ─────────────────────────────────────────────────────────
+//  2회차에서 작성합니다.
+//  dbdiagram.io 에 이 내용을 붙여넣으면 그림이 나옵니다.
+//
+//  ⭐ 텍스트라서 git 에 커밋됩니다.
+//     = 설계 변경 이력이 남습니다.
+//     노션에만 있는 ERD는 3주 뒤 거짓말이 됩니다.
+// ─────────────────────────────────────────────────────────
+
+Table users {
+  id            varchar [pk]
+  email         varchar [unique, not null]
+  password_hash varchar [not null]
+  name          varchar [not null]
+  room          varchar
+  role          varchar [note: 'STUDENT | ADMIN']
+  created_at    timestamp
+}
+
+Table facilities {
+  id        varchar [pk]
+  name      varchar [not null, note: '세탁기 1호']
+  kind      varchar [not null, note: '세탁기 | 건조기 | 헬스장 | 연습실']
+  location  varchar
+  is_active boolean
+}
+
+Table time_slots {
+  id          varchar [pk]
+  facility_id varchar [ref: > facilities.id]
+  starts_at   timestamp [not null]
+  ends_at     timestamp [not null]
+
+  indexes {
+    (facility_id, starts_at) [unique]
+  }
+}
+
+Table reservations {
+  id         varchar [pk]
+  user_id    varchar [ref: > users.id]
+  slot_id    varchar [ref: > time_slots.id]
+  status     varchar [note: 'ACTIVE | CANCELLED']
+  created_at timestamp
+
+  // ⚠️ 7회차에서 여기에 unique 제약을 추가합니다.
+  //    (slot_id, status) — 같은 슬롯에 ACTIVE가 하나만
+}

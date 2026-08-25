@@ -1,0 +1,24 @@
+# main 에 머지되면 백엔드를 Render 에 자동 배포합니다.
+#
+# 사전 준비 (선생님):
+#   Render 대시보드 → Settings → Deploy Hook URL 복사
+#   → GitHub 저장소 Settings → Secrets → RENDER_DEPLOY_HOOK 으로 등록
+name: Deploy API
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/api/**'
+      - 'packages/**'
+      - '.github/workflows/deploy-api.yml'
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Render 배포 트리거
+        run: curl -fsS -X POST "${{ secrets.RENDER_DEPLOY_HOOK }}"
+
+      - name: 결과 안내
+        run: echo "Render 대시보드에서 빌드 로그를 확인하세요."

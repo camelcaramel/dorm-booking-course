@@ -1,0 +1,58 @@
+# ─────────────────────────────────────────────────────────
+#  8회차에서 만듭니다.
+#  PR을 열면 이게 돌고, 실패하면 머지 버튼이 회색이 됩니다.
+#  "제 컴퓨터에선 되는데요" 를 끝내는 장치입니다.
+# ─────────────────────────────────────────────────────────
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: dorm
+          POSTGRES_PASSWORD: dormpass
+          POSTGRES_DB: dorm_booking_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgresql://dorm:dormpass@localhost:5432/dorm_booking_test?schema=public
+      JWT_SECRET: ci-test-secret-not-a-real-one
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with: { version: 9 }
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # ↓ 이 순서가 중요합니다. 빠른 검사부터 실행해서 빨리 실패시킵니다.
+      - name: 타입 검사
+        run: pnpm typecheck
+
+      - name: 린트
+        run: pnpm lint
+
+      - name: DB 스키마 준비
+        run: pnpm --filter api prisma migrate deploy
+
+      - name: 테스트
+        run: pnpm test

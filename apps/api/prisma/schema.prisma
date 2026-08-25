@@ -1,0 +1,81 @@
+// ─────────────────────────────────────────────────────────
+//  2회차에서 dbdiagram.io 로 그린 ERD를 여기로 옮깁니다.
+//  docs/01-erd.dbml 과 항상 같은 내용이어야 합니다.
+// ─────────────────────────────────────────────────────────
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  STUDENT
+  ADMIN
+}
+
+enum ReservationStatus {
+  ACTIVE
+  CANCELLED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  room         String?
+  role         Role     @default(STUDENT)
+  createdAt    DateTime @default(now())
+
+  reservations Reservation[]
+}
+
+model Facility {
+  id        String   @id @default(cuid())
+  name      String
+  kind      String   // 세탁기 / 헬스장 / 연습실
+  location  String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  slots TimeSlot[]
+}
+
+model TimeSlot {
+  id         String   @id @default(cuid())
+  facilityId String
+  startsAt   DateTime
+  endsAt     DateTime
+
+  facility     Facility      @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+  reservations Reservation[]
+
+  // 같은 시설에 같은 시작시각 슬롯이 두 개 생기지 않도록
+  @@unique([facilityId, startsAt])
+  @@index([facilityId, startsAt])
+}
+
+model Reservation {
+  id        String            @id @default(cuid())
+  userId    String
+  slotId    String
+  status    ReservationStatus @default(ACTIVE)
+  createdAt DateTime          @default(now())
+
+  user User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  slot TimeSlot @relation(fields: [slotId], references: [id], onDelete: Cascade)
+
+  // ⚠️ 7회차에서 추가합니다. 지금은 일부러 주석 처리되어 있습니다.
+  //
+  //    이게 없으면 동시 요청 두 개가 둘 다 통과합니다.
+  //    응용 코드의 중복 검사는 믿을 수 없습니다.
+  //    DB의 제약조건만이 진실입니다.
+  //
+  // @@unique([slotId, status])
+
+  @@index([userId, createdAt])
+}

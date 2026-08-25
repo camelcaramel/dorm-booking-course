@@ -1,0 +1,9 @@
+# .env 를 실수로 커밋하려 하면 막습니다 (8회차 사고 예방)
+if git diff --cached --name-only | grep -qE '^\.env$|\.env\.local$'; then
+  echo ""
+  echo "🚨 .env 파일을 커밋하려 하고 있습니다!"
+  echo "   이 파일에는 비밀 키가 들어있습니다."
+  echo "   git reset HEAD .env  로 취소하세요."
+  echo ""
+  exit 1
+fi
